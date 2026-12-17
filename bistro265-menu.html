@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>啤士多 Beer Bistro｜翻頁菜單</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-outer: #0d0b0a;
+      --bg-page: #181512;
+      --bg-card: #221e1a;
+      --accent-gold: #d4a359;
+      --accent-gold-soft: rgba(212, 163, 89, 0.16);
+      --text-main: #f5f0e8;
+      --text-muted: #a89f91;
+      --border-subtle: rgba(212, 163, 89, 0.25);
+      --tag-veg: #4f7942;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at center, #241e18 0%, var(--bg-outer) 75%);
+      color: var(--text-main);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    /* App Layout */
+    .viewer {
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem 0.75rem 0.75rem;
+      gap: 0.85rem;
+    }
+
+    /* Book Container */
+    .book-stage {
+      position: relative;
+      width: 100%;
+      max-width: 680px;
+      flex: 1;
+      min-height: 0;
+      perspective: 1800px;
+    }
+
+    .page {
+      position: absolute;
+      inset: 0;
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+      overflow-y: auto;
+      padding: 1.5rem 1.4rem 1.75rem;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      transform-origin: left center;
+      transform: rotateY(-14deg) scale(0.96);
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(212, 163, 89, 0.35) transparent;
+    }
+
+    .page::-webkit-scrollbar {
+      width: 5px;
+    }
+    .page::-webkit-scrollbar-thumb {
+      background: rgba(212, 163, 89, 0.35);
+      border-radius: 99px;
+    }
+
+    .page.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: rotateY(0deg) scale(1);
+      z-index: 2;
+    }
+
+    .page.prev {
+      opacity: 0;
+      transform-origin: left center;
+      transform: rotateY(-22deg) translateX(-18px) scale(0.95);
+      z-index: 1;
+    }
+
+    .page.next {
+      opacity: 0;
+      transform-origin: right center;
+      transform: rotateY(22deg) translateX(18px) scale(0.95);
+      z-index: 1;
+    }
+
+    /* Cover Page */
+    .page-cover {
+      background: radial-gradient(circle at center, #2b231b 0%, #141210 78%);
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 2.5rem 2rem;
+    }
+
+    .cover-frame {
+      width: 100%;
+      height: 100%;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.5rem;
+      position: relative;
+    }
+
+    .brand-logo {
+      display: block;
+      width: min(320px, 76%);
+      height: auto;
+      filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.6));
+      margin-bottom: 2rem;
+    }
+
+    .cover-divider {
+      width: 56px;
+      height: 2px;
+      background: var(--accent-gold);
+      margin-bottom: 1.5rem;
+    }
+
+    .cover-subtitle {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 0.95rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 2.25rem;
+    }
+
+    .open-btn {
+      background: transparent;
+      color: var(--accent-gold);
+      border: 1px solid var(--accent-gold);
+      padding: 0.65rem 1.9rem;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .open-btn:hover {
+      background: var(--accent-gold);
+      color: #141210;
+    }
+
+    /* Inner Page Header */
+    .page-header {
+      margin-bottom: 1rem;
+      padding-bottom: 0.7rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .section-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--accent-gold);
+      margin-bottom: 0.2rem;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .title-zh {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .title-en {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1rem;
+      color: var(--text-muted);
+    }
+
+    /* Page Illustration */
+    .page-illustration {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 1.15rem;
+      flex-shrink: 0;
+      background: #120f0d;
+    }
+
+    .page-illustration img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .subsection-label {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--accent-gold);
+      letter-spacing: 0.08em;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .subsection-label::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border-subtle);
+    }
+
+    /* Menu List */
+    .menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .menu-item {
+      background: var(--bg-card);
+      border: 1px solid rgba(212, 163, 89, 0.16);
+      border-radius: 10px;
+      padding: 0.9rem 1.1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .item-info {
+      flex: 1;
+    }
+
+    .item-name-zh {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .badge-veg {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: var(--tag-veg);
+      color: #fff;
+      padding: 0.08rem 0.42rem;
+      border-radius: 4px;
+      vertical-align: middle;
+      margin-left: 0.35rem;
+    }
+
+    .item-name-en {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-top: 0.12rem;
+    }
+
+    .item-desc {
+      margin-top: 0.45rem;
+      padding-top: 0.4rem;
+      border-top: 1px dashed rgba(255, 255, 255, 0.12);
+      font-size: 0.82rem;
+      color: #d6cec2;
+    }
+
+    .item-desc span {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 0.1rem;
+    }
+
+    .item-price {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1.28rem;
+      font-weight: 700;
+      color: var(--accent-gold);
+      white-space: nowrap;
+    }
+
+    .item-price::before {
+      content: "$";
+      font-size: 0.85rem;
+      margin-right: 1px;
+      opacity: 0.85;
+    }
+
+    .page-footer-num {
+      margin-top: auto;
+      padding-top: 1rem;
+      text-align: center;
+      font-size: 0.75rem;
+      letter-spacing: 0.15em;
+      color: var(--text-muted);
+    }
+
+    /* Controls Bar */
+    .controls {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.25rem 0.15rem;
+      flex-shrink: 0;
+    }
+
+    .nav-btn {
+      background: var(--bg-card);
+      color: var(--accent-gold);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 0.5rem 1.05rem;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      background: var(--accent-gold-soft);
+      border-color: var(--accent-gold);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .dots {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(212, 163, 89, 0.28);
+      border: none;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      padding: 0;
+    }
+
+    .dot.active {
+      width: 22px;
+      border-radius: 99px;
+      background: var(--accent-gold);
+    }
+
+    @media (max-width: 480px) {
+      .viewer {
+        padding: 0.65rem 0.5rem 0.6rem;
+      }
+      .page {
+        padding: 1.15rem 1rem 1.25rem;
+      }
+      .nav-btn {
+        padding: 0.45rem 0.8rem;
+        font-size: 0.84rem;
+      }
+    }
+
+    @media print {
+      html, body {
+        height: auto;
+        overflow: visible;
+        background: #fff;
+        color: #111;
+      }
+      .viewer {
+        height: auto;
+        display: block;
+      }
+      .book-stage {
+        max-width: 100%;
+      }
+      .page {
+        position: static;
+        opacity: 1 !important;
+        transform: none !important;
+        pointer-events: auto;
+        background: #fff;
+        border: 1px solid #ccc;
+        box-shadow: none;
+        margin-bottom: 1.5rem;
+        page-break-after: always;
+        break-inside: avoid;
+      }
+      .controls, .open-btn {
+        display: none !important;
+      }
+      .item-name-zh { color: #111; }
+      .item-price { color: #8a5a19; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="viewer">
+    <main class="book-stage" id="bookStage" aria-live="polite">
+
+      <!-- 第 1 頁：封面 Logo -->
+      <section class="page page-cover active" data-title="封面">
+        <div class="cover-frame">
+          <h1 class="sr-only">啤士多 Beer Bistro</h1>
+          <img src="bistro_logo.png" alt="啤士多 Beer Bistro Logo" class="brand-logo" />
+          <div class="cover-divider"></div>
+          <div class="cover-subtitle">Food &amp; Soft Drinks Menu</div>
+          <button type="button" class="open-btn" id="openMenuBtn">翻開菜單</button>
+        </div>
+      </section>
+
+      <!-- 第 2 頁：來份水餃 -->
+      <section class="page" data-title="來份水餃">
+        <div class="page-header">
+          <span class="section-tag">飢餓補給</span>
+          <div class="title-row">
+            <h2 class="title-zh">來份水餃</h2>
+            <span class="title-en">Dumplings</span>
+          </div>
+        </div>
+        <div class="page-illustration">
+          <img src="01_dumplings.jpg" alt="來份水餃 Dumplings" />
+        </div>
+        <div class="menu-list">
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">高麗菜水餃 (10顆)</div>
+              <div class="item-name-en">Cabbage and Pork Dumplings</div>
+            </div>
+            <div class="item-price">120</div>
+          </article>
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">韭菜水餃 (10顆)</div>
+              <div class="item-name-en">Chive and Pork Dumplings</div>
+            </div>
+            <div class="item-price">120</div>
+          </article>
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">剝皮辣椒水餃 (10顆)</div>
+              <div class="item-name-en">Pickled Chili and Pork Dumplings</div>
+            </div>
+            <div class="item-price">180</div>
+          </article>
+        </div>
+        <div class="page-footer-num">2 / 7</div>
+      </section>
+
+      <!-- 第 3 頁：來份披薩 -->
+      <section class="page" data-title="來份披薩">
+        <div class="page-header">
+          <span class="section-tag">飢餓補給</span>
+          <div class="title-row">
+            <h2 class="title-zh">來份披薩</h2>
+            <span class="title-en">Pizzas</span>
+          </div>
+        </div>
+        <div class="page-illustration">
+          <img src="02_pizzas.jpg" alt="來份披薩 Pizzas" />
+        </div>
+        <div class="menu-list">
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">夏威夷</div>
+              <div class="item-name-en">Hawaiian</div>
+            </div>
+            <div class="item-price">260</div>
+          </article>
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">瑪格麗特 <span class="badge-veg">奶素</span></div>
+              <div class="item-name-en">Margherita (Vegetarian)</div>
+            </div>
+            <div class="item-price">260</div>
+          </article>
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">義式臘腸</div>
+              <div class="item-name-en">Italian Salami</div>
+            </div>
+            <div class="item-price">295</div>
+          </article>
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">墨西哥辣雞</div>
+              <div class="item-name-en">Mexican Spicy Chicken</div>
+            </div>
+            <div class="item-price">295</div>
+          </article>
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">白醬松露野菇 <span class="badge-veg">奶素</span></div>
+              <div class="item-name-en">White Sauce Truffle Mushroom</div>
+            </div>
+            <div class="item-price">330</div>
+          </article>
+        </div>
+        <div class="page-footer-num">3 / 7</div>
+      </section>
+
+      <!-- 第 4 頁：烤物 -->
+      <section class="page" data-title="烤物">
+        <div class="page-header">
+          <span class="section-tag">舌尖犒賞</span>
+          <div class="title-row">
+            <h2 class="title-zh">烤物 / 炸物</h2>
+            <span class="title-en">Roast and Fried Snacks</span>
+          </div>
+        </div>
+        <div class="page-illustration">
+          <img src="03_roastandfriedsnacks.jpg" alt="烤物與炸物 Roast and Fried Snacks" />
+        </div>
+        <div class="subsection-label">烤物系列 Roast</div>
+        <div class="menu-list">
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">十三香烤雞翅</div>
+              <div class="item-name-en">Thirteen-Spice Roasted Chicken Wings</div>
+            </div>
+            <div class="item-price">200</div>
+          </article>
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">檸檬烤雞翅</div>
+              <div class="item-name-en">Lemon Roasted Chicken Wings</div>
+            </div>
+            <div class="item-price">200</div>
+          </article>
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">烤鯖魚</div>
+              <div class="item-name-en">Grilled Mackerel Fillet</div>
+            </div>
+            <div class="item-price">260</div>
+          </article>
+        </div>
+        <div class="page-footer-num">4 / 7</div>
+      </section>
+
+      <!-- 第 5 頁：炸物 -->
+      <section class="page" data-title="炸物">
+        <div class="page-header">
+          <span class="section-tag">舌尖犒賞</span>
+          <div class="title-row">
+            <h2 class="title-zh">烤物 / 炸物</h2>
+            <span class="title-en">Roast and Fried Snacks</span>
+          </div>
+        </div>
+        <div class="subsection-label">炸物系列 Fried</div>
+        <div class="menu-list">
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">炸物拼盤</div>
+              <div class="item-name-en">Fried Food Platter</div>
+              <div class="item-desc">
+                雞米花、洋蔥圈、雞塊
+                <span>(Popcorn Chicken, onion rings, chicken nuggets)</span>
+              </div>
+            </div>
+            <div class="item-price">250</div>
+          </article>
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">雞米花</div>
+              <div class="item-name-en">Popcorn Chicken</div>
+            </div>
+            <div class="item-price">120</div>
+          </article>
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">洋蔥圈</div>
+              <div class="item-name-en">Fried onion rings</div>
+            </div>
+            <div class="item-price">160</div>
+          </article>
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">炸雞塊</div>
+              <div class="item-name-en">Fried chicken nugget</div>
+            </div>
+            <div class="item-price">180</div>
+          </article>
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">韓式炸雞</div>
+              <div class="item-name-en">Korean-style Fried Chicken</div>
+            </div>
+            <div class="item-price">250</div>
+          </article>
+        </div>
+        <div class="page-footer-num">5 / 7</div>
+      </section>
+
+      <!-- 第 6 頁：下酒菜 -->
+      <section class="page" data-title="下酒菜">
+        <div class="page-header">
+          <span class="section-tag">涮嘴聊癒</span>
+          <div class="title-row">
+            <h2 class="title-zh">下酒菜</h2>
+            <span class="title-en">Small Bites</span>
+          </div>
+        </div>
+        <div class="page-illustration">
+          <img src="04_smallbites.jpg" alt="下酒菜 Small Bites" />
+        </div>
+        <div class="menu-list">
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">黑胡椒鹽味毛豆</div>
+              <div class="item-name-en">Salt &amp; Pepper Edamame</div>
+            </div>
+            <div class="item-price">80</div>
+          </article>
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">蒜蓉花生</div>
+              <div class="item-name-en">Garlic Peanuts</div>
+            </div>
+            <div class="item-price">100</div>
+          </article>
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">氣炸鱈魚香絲</div>
+              <div class="item-name-en">Air-Fried Cod Strips</div>
+            </div>
+            <div class="item-price">100</div>
+          </article>
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">起司玉米脆片佐莎莎醬</div>
+              <div class="item-name-en">Cheese Nachos with Salsa</div>
+            </div>
+            <div class="item-price">170</div>
+          </article>
+        </div>
+        <div class="page-footer-num">6 / 7</div>
+      </section>
+
+      <!-- 第 7 頁：無酒精 -->
+      <section class="page" data-title="無酒精">
+        <div class="page-header">
+          <span class="section-tag">中場喘口氣</span>
+          <div class="title-row">
+            <h2 class="title-zh">無酒精</h2>
+            <span class="title-en">Soft Drinks</span>
+          </div>
+        </div>
+        <div class="page-illustration">
+          <img src="05_softdrinks.jpg" alt="無酒精飲品 Soft Drinks" />
+        </div>
+        <div class="menu-list">
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">奶油風味蘇打</div>
+              <div class="item-name-en">Boylan Cream Soda</div>
+            </div>
+            <div class="item-price">180</div>
+          </article>
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">薑風味蘇打</div>
+              <div class="item-name-en">Boylan Ginger Soda</div>
+            </div>
+            <div class="item-price">180</div>
+          </article>
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">冬瓜檸檬氣泡水</div>
+              <div class="item-name-en">Winter Melon Lemon Soda</div>
+            </div>
+            <div class="item-price">120</div>
+          </article>
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">百香果氣泡水</div>
+              <div class="item-name-en">Passion Fruit Soda</div>
+            </div>
+            <div class="item-price">120</div>
+          </article>
+          <article class="menu-item">
+            <div class="item-info">
+              <div class="item-name-zh">檸檬氣泡水</div>
+              <div class="item-name-en">Lemon Soda</div>
+            </div>
+            <div class="item-price">120</div>
+          </article>
+        </div>
+        <div class="page-footer-num">7 / 7</div>
+      </section>
+
+    </main>
+
+    <!-- 翻頁控制列 -->
+    <nav class="controls" aria-label="翻頁控制">
+      <button type="button" class="nav-btn" id="prevBtn">‹ 上一頁</button>
+      <div class="dots" id="dots" role="tablist" aria-label="頁碼導覽"></div>
+      <button type="button" class="nav-btn" id="nextBtn">下一頁 ›</button>
+    </nav>
+  </div>
+
+  <script>
+    const pages = Array.from(document.querySelectorAll('.page'));
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const openMenuBtn = document.getElementById('openMenuBtn');
+    const dotsContainer = document.getElementById('dots');
+    const stage = document.getElementById('bookStage');
+
+    let currentIndex = 0;
+
+    // 建立頁碼圓點
+    const dots = pages.map((page, index) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'dot';
+      dot.setAttribute('role', 'tab');
+      dot.setAttribute('aria-label', `前往第 ${index + 1} 頁：${page.dataset.title}`);
+      dot.addEventListener('click', () => goToPage(index));
+      dotsContainer.appendChild(dot);
+      return dot;
+    });
+
+    function goToPage(targetIndex) {
+      if (targetIndex < 0 || targetIndex >= pages.length) return;
+      currentIndex = targetIndex;
+
+      pages.forEach((page, i) => {
+        page.classList.remove('active', 'prev', 'next');
+        if (i === currentIndex) {
+          page.classList.add('active');
+          page.scrollTop = 0;
+        } else if (i < currentIndex) {
+          page.classList.add('prev');
+        } else {
+          page.classList.add('next');
+        }
+      });
+
+      dots.forEach((dot, i) => {
+        const isActive = i === currentIndex;
+        dot.classList.toggle('active', isActive);
+        dot.setAttribute('aria-selected', String(isActive));
+      });
+
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex === pages.length - 1;
+    }
+
+    prevBtn.addEventListener('click', () => goToPage(currentIndex - 1));
+    nextBtn.addEventListener('click', () => goToPage(currentIndex + 1));
+    openMenuBtn.addEventListener('click', () => goToPage(1));
+
+    // 鍵盤左右鍵翻頁
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') goToPage(currentIndex - 1);
+      if (e.key === 'ArrowRight') goToPage(currentIndex + 1);
+    });
+
+    // 手機／平板左右滑動翻頁
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    stage.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+      touchStartY = e.changedTouches[0].screenY;
+    }, { passive: true });
+
+    stage.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      const dy = e.changedTouches[0].screenY - touchStartY;
+      // 避免垂直捲動菜單時誤觸翻頁
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0) goToPage(currentIndex + 1);
+        else goToPage(currentIndex - 1);
+      }
+    }, { passive: true });
+
+    // 初始化
+    goToPage(0);
+  </script>
+</body>
+</html>
