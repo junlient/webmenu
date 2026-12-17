@@ -115,29 +115,30 @@
       z-index: 1;
     }
 
-    /* Scroll Hint (shown only when active page overflows below) */
+    /* Scroll Hint (wide bouncing inverted triangle + SCROLL) */
     .scroll-hint {
       position: absolute;
       left: 50%;
       bottom: 14px;
       transform: translateX(-50%) translateY(8px);
       z-index: 10;
-      background: rgba(20, 17, 14, 0.92);
+      background: rgba(20, 17, 14, 0.88);
       color: var(--accent-gold);
-      border: 1px solid rgba(212, 163, 89, 0.55);
+      border: 1px solid rgba(212, 163, 89, 0.45);
       border-radius: 999px;
-      padding: 0.42rem 1rem;
-      font-family: inherit;
-      font-size: 0.8rem;
+      padding: 0.4rem 1.05rem 0.36rem;
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 0.72rem;
       font-weight: 700;
-      letter-spacing: 0.06em;
-      white-space: nowrap;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
       backdrop-filter: blur(8px);
       cursor: pointer;
       display: inline-flex;
+      flex-direction: column;
       align-items: center;
-      gap: 0.4rem;
+      gap: 0.22rem;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.25s ease, transform 0.25s ease, background-color 0.2s ease;
@@ -153,9 +154,12 @@
       background: rgba(42, 34, 24, 0.96);
     }
 
-    .scroll-hint .arrow {
-      display: inline-block;
-      animation: bounceDown 1.4s ease-in-out infinite;
+    .scroll-hint .tri-icon {
+      width: 28px;
+      height: 11px;
+      display: block;
+      fill: var(--accent-gold);
+      animation: bounceDown 1.3s ease-in-out infinite;
     }
 
     @keyframes bounceDown {
@@ -808,8 +812,10 @@
 
       <!-- 下方還有其他品項提醒 -->
       <button type="button" class="scroll-hint" id="scrollHint" aria-label="向下捲動查看更多品項">
-        <span class="arrow">↓</span>
-        下方還有其他品項 · Scroll
+        <span>Scroll</span>
+        <svg class="tri-icon" viewBox="0 0 28 11" aria-hidden="true">
+          <path d="M2 1.5 H26 L14 10 Z" />
+        </svg>
       </button>
 
     </main>
@@ -894,7 +900,7 @@
     nextBtn.addEventListener('click', () => goToPage(currentIndex + 1));
     openMenuBtn.addEventListener('click', () => goToPage(1));
 
-    // 點擊提醒膠囊自動往下捲動
+    // 點擊提醒自動往下捲動
     scrollHint.addEventListener('click', () => {
       const activePage = pages[currentIndex];
       activePage.scrollBy({
