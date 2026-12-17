@@ -115,6 +115,54 @@
       z-index: 1;
     }
 
+    /* Scroll Hint (shown only when active page overflows below) */
+    .scroll-hint {
+      position: absolute;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%) translateY(8px);
+      z-index: 10;
+      background: rgba(20, 17, 14, 0.92);
+      color: var(--accent-gold);
+      border: 1px solid rgba(212, 163, 89, 0.55);
+      border-radius: 999px;
+      padding: 0.42rem 1rem;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease, background-color 0.2s ease;
+    }
+
+    .scroll-hint.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .scroll-hint:hover {
+      background: rgba(42, 34, 24, 0.96);
+    }
+
+    .scroll-hint .arrow {
+      display: inline-block;
+      animation: bounceDown 1.4s ease-in-out infinite;
+    }
+
+    @keyframes bounceDown {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(3px); }
+    }
+
     /* Cover Page */
     .page-cover {
       background: radial-gradient(circle at center, #2b231b 0%, #141210 78%);
@@ -451,7 +499,7 @@
         page-break-after: always;
         break-inside: avoid;
       }
-      .controls, .open-btn {
+      .controls, .open-btn, .scroll-hint {
         display: none !important;
       }
       .item-name-zh { color: #111; }
@@ -758,6 +806,12 @@
         <div class="page-footer-num">7 / 7</div>
       </section>
 
+      <!-- 下方還有其他品項提醒 -->
+      <button type="button" class="scroll-hint" id="scrollHint" aria-label="向下捲動查看更多品項">
+        <span class="arrow">↓</span>
+        下方還有其他品項 · Scroll
+      </button>
+
     </main>
 
     <!-- 翻頁控制列 -->
@@ -773,10 +827,22 @@
     const prevBtn = document.getElementById('prevBtn');
     const nextBtn = document.getElementById('nextBtn');
     const openMenuBtn = document.getElementById('openMenuBtn');
+    const scrollHint = document.getElementById('scrollHint');
     const dotsContainer = document.getElementById('dots');
     const stage = document.getElementById('bookStage');
 
     let currentIndex = 0;
+
+    // 偵測目前頁面下方是否還有未顯示的品項
+    function updateScrollHint() {
+      const activePage = pages[currentIndex];
+      if (!activePage || activePage.classList.contains('page-cover')) {
+        scrollHint.classList.remove('visible');
+        return;
+      }
+      const remaining = activePage.scrollHeight - activePage.scrollTop - activePage.clientHeight;
+      scrollHint.classList.toggle('visible', remaining > 12);
+    }
 
     // 建立頁碼圓點
     const dots = pages.map((page, index) => {
@@ -787,6 +853,12 @@
       dot.setAttribute('aria-label', `前往第 ${index + 1} 頁：${page.dataset.title}`);
       dot.addEventListener('click', () => goToPage(index));
       dotsContainer.appendChild(dot);
+
+      // 捲動時更新提示
+      page.addEventListener('scroll', () => {
+        if (index === currentIndex) updateScrollHint();
+      }, { passive: true });
+
       return dot;
     });
 
@@ -814,11 +886,28 @@
 
       prevBtn.disabled = currentIndex === 0;
       nextBtn.disabled = currentIndex === pages.length - 1;
+
+      requestAnimationFrame(updateScrollHint);
     }
 
     prevBtn.addEventListener('click', () => goToPage(currentIndex - 1));
     nextBtn.addEventListener('click', () => goToPage(currentIndex + 1));
     openMenuBtn.addEventListener('click', () => goToPage(1));
+
+    // 點擊提醒膠囊自動往下捲動
+    scrollHint.addEventListener('click', () => {
+      const activePage = pages[currentIndex];
+      activePage.scrollBy({
+        top: Math.max(activePage.clientHeight * 0.65, 180),
+        behavior: 'smooth'
+      });
+    });
+
+    // 視窗縮放或圖片載入完成後重新偵測
+    window.addEventListener('resize', updateScrollHint);
+    document.querySelectorAll('.page img').forEach((img) => {
+      img.addEventListener('load', updateScrollHint);
+    });
 
     // 鍵盤左右鍵翻頁
     document.addEventListener('keydown', (e) => {
